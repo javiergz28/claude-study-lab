@@ -8,8 +8,8 @@ function study(){let c=cards[activeLesson];$('study').innerHTML='<div class="fle
 function drawChapters(){const q=studyQuery.toLowerCase().trim();let h=CHAPTERS.map(([name,ids],j)=>{let matches=ids.filter(i=>{let c=cards[i];return (!q||(c.title+' '+c.summary+' '+fullTerms(c).flat().join(' ')).toLowerCase().includes(q))&&(studyFilter==='all'||(studyFilter==='done')===state.done.includes(i))});if(!matches.length)return '';let n=ids.filter(i=>state.done.includes(i)).length;return '<details class="chapter" '+(ids.includes(activeLesson)||q?'open':'')+'><summary>'+esc(name)+'</summary><div class="progress-mini">'+n+' de '+ids.length+'<div class="track"><div class="fill" style="width:'+Math.round(n/ids.length*100)+'%"></div></div></div>'+matches.map(i=>'<button class="lesson-link" aria-current="'+(activeLesson===i)+'" onclick="selectLesson('+i+')"><span>'+esc(cards[i].title)+'</span><span class="state">'+(state.done.includes(i)?'✓ Lista':activeLesson===i?'● Actual':'')+'</span></button>').join('')+'</details>'}).join('');$('chapterList').innerHTML=h||'<p class="muted">No hay temas que coincidan.</p>'}
 function selectLesson(i){activeLesson=i;state.activeLesson=i;save();drawChapters();drawLesson();if(innerWidth<801)$('lessonPanel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})}
 function drawLesson(){let c=cards[activeLesson],r=LESSONS[c.id],idx=ORDER.indexOf(c.id),completed=state.done.includes(c.id),domain=c.d?domains[c.d]+' · '+weights[c.d]+'%':'Fundamentos';$('lessonPanel').innerHTML='<div class="lesson-head"><div><div class="eyebrow">'+esc(domain)+'</div><h2>'+esc(c.title)+'</h2></div><span class="statuspill '+(completed?'complete':'')+'">'+(completed?'✓ Completada':'○ Pendiente')+'</span></div><p class="muted">Ficha '+(idx+1)+' de '+ORDER.length+' · lectura y práctica</p><h3>Qué significa</h3><p>'+esc(c.summary)+'</p><p>'+esc(r[1])+'</p><h3>Qué debes dominar</h3><p>'+esc(r[2])+'</p><div class="note"><div class="eyebrow">Ejemplo práctico propio</div><p>'+esc(r[3])+'</p></div><h3>Inglés esencial</h3><div class="termgrid">'+fullTerms(c).map(t=>'<div class="termcard"><b lang="en">'+esc(t[0])+'</b><span>'+esc(t[1])+'</span></div>').join('')+'</div><h3>Cómo reconocerlo en el examen</h3><p lang="en">'+esc(c.scenario)+'</p><details class="note"><summary>Ver criterio de resolución</summary><p lang="en">'+esc(c.correct)+'</p><p>'+esc(r[2])+'</p></details>'+lessonRef(c)+'<p class="sources">Explicación didáctica y ejemplo propio; consulta la lección o guía para el contenido oficial.</p><div class="actions"><button class="primary" id="markLesson">'+(completed?'✓ Completada · desmarcar':'Marcar completada · +50 XP')+'</button><button id="practiceLesson">Practicar este concepto</button></div><div class="actions"><button '+(idx===0?'disabled':'')+' id="prevLesson">← Anterior</button><button '+(idx===ORDER.length-1?'disabled':'')+' id="nextLesson">Siguiente →</button></div>';$('markLesson').onclick=()=>{state.done=completed?state.done.filter(i=>i!==c.id):[...state.done,c.id];save();drawChapters();drawLesson();toast(completed?'Ficha marcada como pendiente':'¡Ficha completada! +50 XP');$('markLesson').focus()};$('practiceLesson').onclick=()=>quick(c.id);$('prevLesson').onclick=()=>selectLesson(ORDER[idx-1]);$('nextLesson').onclick=()=>selectLesson(ORDER[idx+1])}
-const modes=[['10','Entrenamiento rápido','10 preguntas · feedback inmediato'],['20','Práctica intensiva','Hasta 20 preguntas · feedback inmediato'],['70','Simulacro completo','70 preguntas · 120 min · corrección al final'],['wrong','Repaso de errores','Hasta 20 preguntas de temas fallados']];
-function setupInfo(){let mode=$('mode').value,d=$('domain').value;document.querySelectorAll('.modecard').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));let n=mode==='wrong'?20:+mode;let available=set(n,d,mode==='wrong').length;let valid=!(mode==='70'&&d!=='all')&&available>0;$('setupHint').textContent=mode==='70'&&d!=='all'?'El simulacro completo requiere todos los dominios.':available===0?'Todavía no hay preguntas para repasar en esta selección.':'Sesión preparada: '+available+' preguntas · '+(d==='all'?'todos los dominios':domains[+d])+' · '+(mode==='70'?'sin pistas ni correcciones hasta finalizar':'explicaciones después de comprobar');$('start').disabled=!valid}
+const modes=[['10','Entrenamiento rápido','10 preguntas · feedback inmediato'],['20','Práctica intensiva','Hasta 20 preguntas · feedback inmediato'],['70','Simulacro completo','70 preguntas · 120 min · 60 puntuables'],['wrong','Repaso de errores','Hasta 20 preguntas de temas fallados']];
+function setupInfo(){let mode=$('mode').value,d=$('domain').value;document.querySelectorAll('.modecard').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));let n=mode==='wrong'?20:+mode;let available=set(n,d,mode==='wrong').length;let valid=!(mode==='70'&&d!=='all')&&available>0;$('setupHint').textContent=mode==='70'&&d!=='all'?'El simulacro completo requiere todos los dominios.':available===0?'Todavía no hay preguntas para repasar en esta selección.':'Sesión preparada: '+available+' preguntas · '+(d==='all'?'todos los dominios':domains[+d])+' · '+(mode==='70'?'10 preguntas de prueba no identificadas · sin correcciones hasta finalizar':'explicaciones después de comprobar');$('start').disabled=!valid}
 function setupUI(){let box=$('setup');box.innerHTML='<div class="eyebrow">Entrenamiento en inglés</div><h2>Elegí cómo practicar</h2><p class="muted">92 casos originales, basados en objetivos de la guía. El simulacro no es el examen oficial.</p><div class="modecards">'+modes.map(([v,t,d])=>'<button class="modecard" data-mode="'+v+'" aria-pressed="false"><b>'+t+'</b><small>'+d+'</small></button>').join('')+'</div><select id="mode" class="hidden" aria-hidden="true" tabindex="-1">'+modes.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select><label for="domain"><b>Qué quieres practicar</b></label><select id="domain" style="display:block;width:100%;margin:8px 0"><option value="all">Todos los dominios del examen</option><option value="0">Fundamentos</option>'+domains.slice(1).map((d,i)=>'<option value="'+(i+1)+'">'+esc(d)+' ('+weights[i+1]+'%)</option>').join('')+'</select><div class="note" id="setupHint" aria-live="polite"></div><button class="primary" id="start" style="width:100%">Comenzar entrenamiento →</button>';document.querySelectorAll('.modecard').forEach(b=>b.onclick=()=>{$('mode').value=b.dataset.mode;if(b.dataset.mode==='70')$('domain').value='all';setupInfo()});$('domain').onchange=setupInfo;$('start').onclick=()=>{let m=$('mode').value,d=$('domain').value;begin(set(m==='wrong'?20:+m,d,m==='wrong'),m==='70')};setupInfo()}
 const oldBegin=begin;begin=function(qs,exam=false){oldBegin(qs,exam);if(run){run.flags=run.flags||[];render();$('run').scrollIntoView({block:'start'})}};
 function jump(i){run.i=i;run.selected=[...(run.answers[i]?.choice||[])];render();$('questionTitle').focus()}
@@ -19,5 +19,59 @@ function selectFromQuiz(i){tab('study');selectLesson(i);toast('Puedes volver a S
 const originalMove=move;move=function(d){if(run&&run.exam&&run.i+d>=run.qs.length){let remaining=run.qs.filter((q,i)=>run.answers[i]?.choice.length!==q.good.length).length;if(remaining&&!confirm('Quedan '+remaining+' preguntas sin completar. ¿Finalizar igualmente?'))return}originalMove(d);$('questionTitle')?.focus()};
 const oldStats=stats;stats=function(){oldStats();$('stats').insertAdjacentHTML('afterbegin','<div class="eyebrow">Tu preparación</div>')};
 function glossary(){$('glossary').innerHTML='<div class="eyebrow">English for the exam</div><h2>Glosario bilingüe</h2><input id="filter" aria-label="Buscar palabras" placeholder="Buscar término en inglés o español" style="width:100%"><div class="panel"><h3>Frases frecuentes</h3><p><b>Which action should you take first?</b> — ¿Qué acción debes tomar primero?</p><p><b>Select two responses.</b> — Selecciona dos respuestas.</p><p><b>Best meets the requirements</b> — Cumple mejor los requisitos.</p><p><b>Most appropriate / least appropriate</b> — Más apropiado / menos apropiado.</p><p><b>Before proceeding</b> — Antes de continuar.</p></div><p id="termCount" class="muted" aria-live="polite"></p><div id="terms" class="grid"></div>';function show(){let q=$('filter').value.toLowerCase();let entries=[...new Map(cards.flatMap(c=>fullTerms(c).map(t=>({c,t}))).map(e=>[e.t[0].toLowerCase(),e])).values()].filter(({t})=>t.join(' ').toLowerCase().includes(q));$('termCount').textContent=entries.length+' términos';$('terms').innerHTML=entries.map(({c,t})=>'<div class="panel"><b lang="en">'+esc(t[0])+'</b><p>'+esc(t[1])+'</p><button onclick="tab(\'study\');selectLesson('+c.id+')">Ver concepto</button></div>').join('')||'<p>No se encontraron términos.</p>'}$('filter').oninput=show;show()}
-const originalFinish=finish;finish=function(){if(!run)return;let completedRun=run;let report=domains.map((d,i)=>{let group=completedRun.qs.map((q,j)=>({q,j})).filter(x=>cards[x.q.id].d===i);return {d,group,total:group.length,ok:group.filter(x=>completedRun.answers[x.j]?.ok).length}}).filter(x=>x.total);originalFinish();$('run').insertAdjacentHTML('afterbegin','<div class="eyebrow">Sesión finalizada</div>');$('run').querySelector('h2').insertAdjacentHTML('afterend','<div class="note"><b>Tu rendimiento por área</b><p>Usa estos resultados para elegir qué repasar. El porcentaje no equivale a la nota oficial escalada.</p>'+report.map(x=>'<div style="margin:10px 0"><div class="flex"><span>'+esc(x.d)+'</span><b>'+x.ok+'/'+x.total+'</b></div><div class="track"><div class="fill" style="width:'+Math.round(x.ok/x.total*100)+'%"></div></div></div>').join('')+'</div>');$('run').scrollIntoView({block:'start'})};
+// CCAO-F blueprint, Anthropic exam guide effective 2026-12-07.
+const examQuotas=[0,9,12,9,11,9,10]; // 60 scored; approximate blueprint rounding.
+const previousSet=set;
+set=function(n,d,wrong){
+  if(n!==70||d!=='all'||wrong)return previousSet(n,d,wrong);
+  const pool=cards.filter(c=>c.d>0).flatMap(questions);
+  const scored=examQuotas.flatMap((quota,domain)=>pickFresh(pool.filter(q=>cards[q.id].d===domain),quota));
+  const used=new Set(scored.map(q=>q.key));
+  const pilots=pickFresh(pool.filter(q=>!used.has(q.key)),10);
+  if(scored.length!==60||used.size!==60||pilots.length!==10||new Set(pilots.map(q=>q.key)).size!==10)return [];
+  return shuffle([...scored.map(q=>({...q,scored:true})),...pilots.map(q=>({...q,scored:false}))]);
+};
+function scoreStudySession(r){
+  const rows=r.qs.map((q,i)=>{
+    const choice=r.answers[i]?.choice||[];
+    return {q,choice,ok:choice.length===q.good.length&&q.good.every(o=>choice.includes(o)),scored:!r.exam||q.scored===true};
+  });
+  const scored=rows.filter(a=>a.scored);
+  const report=domains.map((name,d)=>{
+    const group=scored.filter(x=>cards[x.q.id].d===d);
+    const wrong=group.filter(x=>!x.ok);
+    const lessons=[...new Set(wrong.map(x=>x.q.id))]
+      .map(id=>({id,misses:wrong.filter(x=>x.q.id===id).length}))
+      .sort((a,b)=>b.misses-a.misses||a.id-b.id).slice(0,2);
+    return {d,name,total:group.length,correct:group.length-wrong.length,lessons};
+  }).filter(x=>x.total);
+  const focus=report.filter(x=>x.d>0&&x.correct<x.total)
+    .sort((a,b)=>a.correct/a.total-b.correct/b.total||weights[b.d]-weights[a.d]||a.d-b.d).slice(0,2);
+  return {rows,report,focus,correct:scored.filter(x=>x.ok).length,total:scored.length};
+}
+function reviseStudyLesson(id){
+  studyQuery='';studyFilter='all';tab('study');selectLesson(id);
+  const panel=$('lessonPanel');panel.setAttribute('tabindex','-1');panel.focus();
+}
+finish=function(){
+  if(!run)return;
+  clearInterval(timer);const r=run;run=null;
+  const {rows,report,focus,correct,total}=scoreStudySession(r);
+  if(!total){resetQuiz();return}
+  // Keep the existing storage key, question IDs, and answer/session shape.
+  // Keep pilot answers in practice history but exclude them from the exam score.
+  state.answers.push(...rows.map(({q,ok,scored})=>({id:q.id,ok,key:q.key,scored})));
+  state.sessions.push({date:new Date().toLocaleDateString('es-UY'),correct,total,
+    ...(r.exam?{mode:'ccao-f',questions:rows.length,unscored:rows.length-total}:{})});
+  save();
+  const label=r.exam?'Simulacro CCAO-F · 60 puntuables':'Sesión finalizada';
+  let h='<div class="eyebrow">'+label+'</div><h2 tabindex="-1" id="sessionResult">'+correct+'/'+total+' · '+Math.round(100*correct/total)+'%</h2>';
+  h+='<p>'+(r.exam?'Las 10 preguntas de prueba no intervienen en la nota ni en el diagnóstico por área. ':'')+'El porcentaje de práctica no equivale al puntaje escalado oficial.</p>';
+  if(focus.length)h+='<div class="panel"><h3>Qué repasar ahora</h3>'+focus.map(x=>'<div class="note"><b>'+esc(x.name)+'</b><p>'+x.correct+' de '+x.total+' correctas</p><div class="actions">'+x.lessons.map(y=>'<button onclick="reviseStudyLesson('+y.id+')">'+esc(cards[y.id].title)+'</button>').join('')+'</div></div>').join('')+'</div>';
+  else if(report.some(x=>x.d))h+='<p>No quedaron errores en los dominios evaluados.</p>';
+  h+='<div class="panel"><h3>Rendimiento por área</h3>'+report.map(x=>'<div style="margin:10px 0"><div class="flex"><span>'+esc(x.name)+'</span><b>'+x.correct+'/'+x.total+'</b></div><div class="track"><div class="fill" style="width:'+Math.round(x.correct/x.total*100)+'%"></div></div></div>').join('')+'</div>';
+  h+='<button class="primary" onclick="resetQuiz()">Otra sesión</button>'+rows.map(({q,choice,ok,scored})=>'<details class="panel"><summary>'+(ok?'✓ ':'✕ ')+esc(q.text)+(!scored?' · pregunta de prueba, sin puntaje':'')+'</summary><p>Tu respuesta: '+esc(choice.join(' · ')||'Sin responder')+'</p><p>Correctas: '+q.good.map(esc).join(' · ')+'</p><p>'+esc(q.why)+'</p>'+ref(cards[q.id])+'</details>').join('');
+  $('run').innerHTML=h;$('sessionResult').focus({preventScroll:true});$('run').scrollIntoView({block:'start'});
+};
+
 document.body.insertAdjacentHTML('beforeend','<div id="toast" class="hidden" role="status" aria-live="polite"></div>');setupUI();update();tab('study');
